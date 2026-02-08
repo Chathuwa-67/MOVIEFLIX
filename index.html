@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MovieFlix - Movie Explorer</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-red: #e50914;
+            --dark-bg: #141414;
+            --darker-bg: #0a0a0a;
+            --light-text: #ffffff;
+            --gray-text: #b3b3b3;
+        }
+        
+        body {
+            background-color: var(--darker-bg);
+            color: var(--light-text);
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+        
+        .movie-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .movie-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+        }
+        
+        .movie-poster {
+            height: 300px;
+            object-fit: cover;
+        }
+        
+        .rating {
+            color: #f5c518;
+        }
+        
+        .genre-tag {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 3px 10px;
+            font-size: 0.75rem;
+        }
+        
+        .hero-section {
+            height: 70vh;
+            background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), 
+                        url('https://images.unsplash.com/photo-1536440136628-849c177e76a1?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1925&q=80');
+            background-size: cover;
+            background-position: center;
+        }
+        
+        .navbar {
+            background: linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0) 100%);
+        }
+        
+        .filter-btn.active {
+            background-color: var(--primary-red);
+            color: white;
+        }
+        
+        .loading-spinner {
+            display: none;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 4px solid var(--primary-red);
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+        }
+        
+        .modal-content {
+            background-color: var(--dark-bg);
+            margin: 5% auto;
+            padding: 20px;
+            border-radius: 10px;
+            width: 80%;
+            max-width: 800px;
+            position: relative;
+        }
+        
+        .close-modal {
+            color: #aaa;
+            font-size: 28px;
+            font-weight: bold;
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar fixed top-0 w-full z-50 p-4 flex justify-between items-center">
+        <div class="flex items-center">
+            <h1 class="text-3xl font-bold text-red-600 mr-8">MOVIEFLIX</h1>
+            <ul class="flex space-x-6">
+                <li><a href="#" class="hover:text-gray-300">Home</a></li>
+                <li><a href="#" class="hover:text-gray-300">Movies</a></li>
+                <li><a href="#" class="hover:text-gray-300">TV Shows</a></li>
+                <li><a href="#" class="hover:text-gray-300">New & Popular</a></li>
+            </ul>
+        </div>
+        <div class="flex items-center space-x-4">
+            <div class="relative">
+                <input type="text" id="search-input" placeholder="Search movies..." class="bg-black bg-opacity-70 border border-gray-700 rounded-md py-2 px-4 text-white focus:outline-none focus:border-red-600 w-64">
+                <button id="search-btn" class="absolute right-2 top-2 text-gray-400 hover:text-white">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+            <div class="relative">
+                <button id="user-menu" class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-red-600 rounded-full flex items-center justify-center">
+                        <i class="fas fa-user"></i>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero-section pt-20 px-8 flex flex-col justify-center">
+        <div class="max-w-3xl">
+            <h1 class="text-5xl font-bold mb-4">Unlimited movies, TV shows, and more.</h1>
+            <p class="text-xl mb-8">Watch anywhere. Cancel anytime.</p>
+            <div class="flex space-x-4">
+                <button class="bg-red-600 hover:bg-red-700 text-white font-semibold py-3 px-8 rounded-md flex items-center">
+                    <i class="fas fa-play mr-2"></i> Watch Now
+                </button>
+                <button class="bg-gray-800 hover:bg-gray-700 text-white font-semibold py-3 px-8 rounded-md flex items-center">
+                    <i class="fas fa-info-circle mr-2"></i> More Info
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="p-8 mt-8">
+        <!-- Filters -->
+        <div class="mb-10">
+            <h2 class="text-2xl font-bold mb-6">Browse Movies</h2>
+            <div class="flex flex-wrap gap-4 mb-6">
+                <button class="filter-btn active px-4 py-2 rounded-md bg-gray-800 hover:bg-red-600 transition" data-filter="popular">Popular</button>
+                <button class="filter-btn px-4 py-2 rounded-md bg-gray-800 hover:bg-red-600 transition" data-filter="top_rated">Top Rated</button>
+                <button class="filter-btn px-4 py-2 rounded-md bg-gray-800 hover:bg-red-600 transition" data-filter="upcoming">Upcoming</button>
+                <button class="filter-btn px-4 py-2 rounded-md bg-gray-800 hover:bg-red-600 transition" data-filter="now_playing">Now Playing</button>
+                
+                <select id="genre-filter" class="bg-gray-800 text-white px-4 py-2 rounded-md focus:outline-none">
+                    <option value="">All Genres</option>
+                    <!-- Genre options will be populated by JavaScript -->
+                </select>
+                
+                <select id="year-filter" class="bg-gray-800 text-white px-4 py-2 rounded-md focus:outline-none">
+                    <option value="">All Years</option>
+                    <!-- Year options will be populated by JavaScript -->
+                </select>
+            </div>
+            
+            <div class="flex items-center justify-between">
+                <div>
+                    <span id="results-count" class="text-gray-400">Loading movies...</span>
+                </div>
+                <div class="flex items-center">
+                    <span class="mr-2">Sort by:</span>
+                    <select id="sort-by" class="bg-gray-800 text-white px-4 py-2 rounded-md focus:outline-none">
+                        <option value="popularity.desc">Popularity</option>
+                        <option value="vote_average.desc">Rating</option>
+                        <option value="release_date.desc">Release Date</option>
+                        <option value="original_title.asc">Title</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Movies Grid -->
+        <div id="movies-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+            <!-- Movie cards will be loaded here -->
+        </div>
+        
+        <!-- Loading Spinner -->
+        <div id="loading-spinner" class="loading-spinner mx-auto my-12"></div>
+        
+        <!-- Load More Button -->
+        <div class="text-center mt-12">
+            <button id="load-more" class="bg-red-600 hover:bg-red-700 text-white font-semibold py-3 px-8 rounded-md">
+                Load More Movies
+            </button>
+        </div>
+    </main>
+
+    <!-- Movie Detail Modal -->
+    <div id="movie-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <div id="modal-content" class="p-4">
+                <!-- Movie details will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-black py-12 px-8 mt-16">
+        <div class="max-w-7xl mx-auto">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-8">
+                <h2 class="text-3xl font-bold text-red-600 mb-6 md:mb-0">MOVIEFLIX</h2>
+                <div class="flex space-x-6">
+                    <a href="#" class="hover:text-gray-300">About Us</a>
+                    <a href="#" class="hover:text-gray-300">Contact</a>
+                    <a href="#" class="hover:text-gray-300">FAQ</a>
+                    <a href="#" class="hover:text-gray-300">Privacy Policy</a>
+                </div>
+            </div>
+            <div class="text-center text-gray-500 text-sm">
+                <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+                <p class="mt-2">© 2023 MovieFlix. All rights reserved. This is a demo project for educational purposes.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Configuration
+        const API_KEY = 'YOUR_TMDB_API_KEY'; // You'll need to get your own API key
+        const BASE_URL = 'https://api.themoviedb.org/3';
+        const IMAGE_BASE_URL = 'https://image.tmdb.org/t/p/w500';
+        
+        // State variables
+        let currentPage = 1;
+        let currentFilter = 'popular';
+        let currentGenre = '';
+        let currentYear = '';
+        let currentSort = 'popularity.desc';
+        let currentSearch = '';
+        let totalPages = 1;
+        let genres = [];
+
+        // DOM Elements
+        const moviesContainer = document.getElementById('movies-container');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        const loadMoreBtn = document.getElementById('load-more');
+        const searchInput = document.getElementById('search-input');
+        const searchBtn = document.getElementById('search-btn');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        const genreFilter = document.getElementById('genre-filter');
+        const yearFilter = document.getElementById('year-filter');
+        const sortBy = document.getElementById('sort-by');
+        const resultsCount = document.getElementById('results-count');
+        const movieModal = document.getElementById('movie-modal');
+        const closeModal = document.querySelector('.close-modal');
+        const modalContent = document.getElementById('modal-content');
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load genres and populate dropdown
+            fetchGenres();
+            
+            // Populate year dropdown (last 20 years)
+            populateYearFilter();
+            
+            // Load initial movies
+            loadMovies();
+            
+            // Set up event listeners
+            setupEventListeners();
+        });
+
+        // Fetch movie genres from TMDB
+        async function fetchGenres() {
+            try {
+                // In a real implementation, you would fetch from your Python backend
+                // const response = await fetch(`/api/genres?api_key=${API_KEY}`);
+                // For demo purposes, we'll use a static list
+                genres = [
+                    { id: 28, name: 'Action' },
+                    { id: 12, name: 'Adventure' },
+                    { id: 16, name: 'Animation' },
+                    { id: 35, name: 'Comedy' },
+                    { id: 80, name: 'Crime' },
+                    { id: 99, name: 'Documentary' },
+                    { id: 18, name: 'Drama' },
+                    { id: 10751, name: 'Family' },
+                    { id: 14, name: 'Fantasy' },
+                    { id: 36, name: 'History' },
+                    { id: 27, name: 'Horror' },
+                    { id: 10402, name: 'Music' },
+                    { id: 9648, name: 'Mystery' },
+                    { id: 10749, name: 'Romance' },
+                    { id: 878, name: 'Science Fiction' },
+                    { id: 10770, name: 'TV Movie' },
+                    { id: 53, name: 'Thriller' },
+                    { id: 10752, name: 'War' },
+                    { id: 37, name: 'Western' }
+                ];
+                
+                // Populate genre filter dropdown
+                genres.forEach(genre => {
+                    const option = document.createElement('option');
+                    option.value = genre.id;
+                    option.textContent = genre.name;
+                    genreFilter.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error fetching genres:', error);
+            }
+        }
+
+        // Populate year filter dropdown
+        function populateYearFilter() {
+            const currentYear = new Date().getFullYear();
+            for (let year = currentYear; year >= currentYear - 20; year--) {
+                const option = document.createElement('option');
+                option.value = year;
+                option.textContent = year;
+                yearFilter.appendChild(option);
+            }
+        }
+
+        // Set up event listeners
+        function setupEventListeners() {
+            // Filter buttons
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // Update active button
+                    filterBtns.forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Update filter and reset page
+                    currentFilter = this.dataset.filter;
+                    currentPage = 1;
+                    currentSearch = '';
+                    searchInput.value = '';
+                    
+                    // Load movies with new filter
+                    loadMovies();
+                });
+            });
+            
+            // Genre filter
+            genreFilter.addEventListener('change', function() {
+                currentGenre = this.value;
+                currentPage = 1;
+                loadMovies();
+            });
+            
+            // Year filter
+            yearFilter.addEventListener('change', function() {
+                currentYear = this.value;
+                currentPage = 1;
+                loadMovies();
+            });
+            
+            // Sort by
+            sortBy.addEventListener('change', function() {
+                currentSort = this.value;
+                currentPage = 1;
+                loadMovies();
+            });
+            
+            // Search
+            searchBtn.addEventListener('click', performSearch);
+            searchInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    performSearch();
+                }
+            });
+            
+            // Load more button
+            loadMoreBtn.addEventListener('click', function() {
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    loadMovies(true); // Append to existing movies
+                }
+            });
+            
+            // Modal close button
+            closeModal.addEventListener('click', function() {
+                movieModal.style.display = 'none';
+            });
+            
+            // Close modal when clicking outside
+            window.addEventListener('click', function(event) {
+                if (event.target === movieModal) {
+                    movieModal.style.display = 'none';
+                }
+            });
+        }
+
+        // Perform search
+        function performSearch() {
+            currentSearch = searchInput.value.trim();
+            if (currentSearch) {
+                currentPage = 1;
+                loadMovies();
+            }
+        }
+
+        // Load movies from API
+        async function loadMovies(append = false) {
+            // Show loading spinner
+            loadingSpinner.style.display = 'block';
+            
+            if (!append) {
+                moviesContainer.innerHTML = '';
+                resultsCount.textContent = 'Loading movies...';
+            }
+            
+            try {
+                let url;
+                
+                // In a real implementation, you would call your Python backend
+                // For now, we'll simulate API calls with mock data
+                if (currentSearch) {
+                    // Simulate search results
+                    await simulateAPICall('search');
+                } else {
+                    // Simulate filtered results
+                    await simulateAPICall(currentFilter);
+                }
+                
+                // Hide loading spinner
+                loadingSpinner.style.display = 'none';
+                
+                // Update results count
+                const movieCount = document.querySelectorAll('.movie-card').length;
+                resultsCount.textContent = `Showing ${movieCount} movies`;
+                
+                // Show/hide load more button
+                loadMoreBtn.style.display = currentPage < totalPages ? 'block' : 'none';
+                
+            } catch (error) {
+                console.error('Error loading movies:', error);
+                loadingSpinner.style.display = 'none';
+                resultsCount.textContent = 'Error loading movies. Please try again.';
+                
+                // If no movies loaded, show error message
+                if (!append) {
+                    moviesContainer.innerHTML = `
+                        <div class="col-span-full text-center py-12">
+                            <i class="fas fa-exclamation-triangle text-5xl text-red-600 mb-4"></i>
+                            <h3 class="text-2xl font-bold mb-2">Unable to load movies</h3>
+                            <p class="text-gray-400">Please check your connection and try again.</p>
+                            <button onclick="loadMovies()" class="mt-4 bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-6 rounded-md">
+                                Retry
+                            </button>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        // Simulate API call with mock data
+        async function simulateAPICall(filterType) {
+            // Simulate network delay
+            await new Promise(resolve => setTimeout(resolve, 800));
+            
+            // Generate mock movie data
+            const mockMovies = generateMockMovies(20);
+            
+            // Render movies
+            mockMovies.forEach(movie => {
+                const movieCard = createMovieCard(movie);
+                moviesContainer.appendChild(movieCard);
+            });
+            
+            // Set total pages (simulated)
+            totalPages = 5;
+        }
+
+        // Generate mock movie data for demonstration
+        function generateMockMovies(count) {
+            const movieTitles = [
+                "The Last Adventure", "Midnight City", "Echoes of Time", "Shadow Warrior", 
+                "Beyond the Horizon", "Silent Echo", "Digital Dreams", "Forgotten Kingdom",
+                "Neon Nights", "Cosmic Journey", "Frozen Memories", "Desert Storm",
+                "Ocean's Secret", "Mountain High", "Urban Legends", "Future Tense",
+                "Lost Treasure", "Dark Matter", "Sunset Boulevard", "Winter's Tale"
+            ];
+            
+            const genresList = ["Action", "Adventure", "Drama", "Sci-Fi", "Thriller", "Comedy", "Horror", "Romance"];
+            
+            const movies = [];
+            
+            for (let i = 0; i < count; i++) {
+                const randomGenres = [];
+                const numGenres = Math.floor(Math.random() * 3) + 1;
+                for (let j = 0; j < numGenres; j++) {
+                    const randomGenre = genresList[Math.floor(Math.random() * genresList.length)];
+                    if (!randomGenres.includes(randomGenre)) {
+                        randomGenres.push(randomGenre);
+                    }
+                }
+                
+                const year = 2010 + Math.floor(Math.random() * 14);
+                const rating = (Math.random() * 3 + 7).toFixed(1);
+                
+                movies.push({
+                    id: i + 1,
+                    title: movieTitles[i % movieTitles.length],
+                    poster_path: `https://images.unsplash.com/photo-${153000000 + i}?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=500&q=80`,
+                    release_date: `${year}-${String(Math.floor(Math.random() * 12) + 1).padStart(2, '0')}-${String(Math.floor(Math.random() * 28) + 1).padStart(2, '0')}`,
+                    vote_average: parseFloat(rating),
+                    overview: "This is a mock movie description for demonstration purposes. In a real application, this would be fetched from the TMDB API.",
+                    genres: randomGenres,
+                    runtime: 90 + Math.floor(Math.random() * 60)
+                });
+            }
+            
+            return movies;
+        }
+
+        // Create movie card element
+        function createMovieCard(movie) {
+            const card = document.createElement('div');
+            card.className = 'movie-card bg-gray-900 rounded-lg overflow-hidden cursor-pointer';
+            card.dataset.id = movie.id;
+            
+            // Format genres as tags
+            const genreTags = movie.genres.map(genre => 
+                `<span class="genre-tag mr-1 mb-1 inline-block">${genre}</span>`
+            ).join('');
+            
+            card.innerHTML = `
+                <div class="relative">
+                    <img src="${movie.poster_path}" alt="${movie.title}" class="movie-poster w-full">
+                    <div class="absolute top-2 right-2 bg-black bg-opacity-70 text-white text-sm font-bold px-2 py-1 rounded-md">
+                        ${movie.vote_average.toFixed(1)} <i class="fas fa-star rating ml-1"></i>
+                    </div>
+                    <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black to-transparent p-4">
+                        <h3 class="text-lg font-bold">${movie.title}</h3>
+                        <p class="text-gray-300 text-sm">${movie.release_date.split('-')[0]}</p>
+                    </div>
+                </div>
+                <div class="p-4">
+                    <div class="mb-2">
+                        ${genreTags}
+                    </div>
+                    <p class="text-gray-400 text-sm line-clamp-2">${movie.overview}</p>
+                    <button class="mt-3 w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-2 rounded-md transition">
+                        <i class="fas fa-play mr-2"></i> Watch Trailer
+                    </button>
+                </div>
+            `;
+            
+            // Add click event to show movie details
+            card.addEventListener('click', function(e) {
+                if (!e.target.closest('button')) {
+                    showMovieDetails(movie);
+                }
+            });
+            
+            return card;
+        }
+
+        // Show movie details in modal
+        function showMovieDetails(movie) {
+            modalContent.innerHTML = `
+                <div class="flex flex-col md:flex-row">
+                    <div class="md:w-1/3 mb-6 md:mb-0">
+                        <img src="${movie.poster_path}" alt="${movie.title}" class="w-full rounded-lg">
+                    </div>
+                    <div class="md:w-2/3 md:pl-8">
+                        <h2 class="text-3xl font-bold mb-2">${movie.title}</h2>
+                        <div class="flex items-center mb-4">
+                            <span class="text-yellow-500 mr-2">
+                                ${movie.vote_average.toFixed(1)} <i class="fas fa-star"></i>
+                            </span>
+                            <span class="mx-2">•</span>
+                            <span>${movie.release_date}</span>
+                            <span class="mx-2">•</span>
+                            <span>${movie.runtime} min</span>
+                        </div>
+                        <div class="mb-6">
+                            ${movie.genres.map(genre => 
+                                `<span class="genre-tag mr-2 mb-2 inline-block">${genre}</span>`
+                            ).join('')}
+                        </div>
+                        <p class="text-lg mb-8">${movie.overview}</p>
+                        <div class="flex space-x-4">
+                            <button class="bg-red-600 hover:bg-red-700 text-white font-semibold py-3 px-8 rounded-md flex items-center">
+                                <i class="fas fa-play mr-2"></i> Watch Trailer
+                            </button>
+                            <button class="border border-gray-600 hover:border-gray-400 text-white font-semibold py-3 px-8 rounded-md flex items-center">
+                                <i class="fas fa-plus mr-2"></i> Add to Watchlist
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            movieModal.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
